@@ -1,55 +1,110 @@
-""" Implements the VersatileThermostat sensors component """
+"""S3 File Uploader."""
+
+from __future__ import annotations
+
 import logging
 
-from homeassistant.core import (
-    HomeAssistant,
-    callback
-)
-from homeassistant.config_entries import ConfigEntry
-
-
-
 import voluptuous as vol
-import homeassistant.helpers.config_validation as cv
 
-
+from homeassistant.const import CONF_REGION
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    AWS_BUCKET,
+    AWS_ENDPOINT_URL,
+    AWS_ACCESS_KEY,
+    AWS_SECRET_ACCESS_KEY,
+    AWS_REGION,
+    DELETE_AFTER,
+    LOCAL_FOLDER,
     DOMAIN,
-    PLATFORMS,
 )
+from .sensor import async_upload_files
+
 
 _LOGGER = logging.getLogger(__name__)
 
+
+CONFIG_SCHEMA = vol.Schema(
+    {
+        DOMAIN: vol.Schema(
+            {
+                vol.Required(AWS_ENDPOINT_URL): str,
+                vol.Required(AWS_ACCESS_KEY): str,
+                vol.Required(AWS_SECRET_ACCESS_KEY): str,
+                vol.Required(LOCAL_FOLDER, default=""): str,
+                vol.Required(AWS_BUCKET, default=""): str,
+                vol.Optional(AWS_REGION, default="eu-west-3"): str,
+                vol.Optional(DELETE_AFTER, default=True): bool,
+            }
+        )
+    },
+    extra=vol.ALLOW_EXTRA,
+)
+
+
 async def async_setup(
-    hass: HomeAssistant, config: ConfigEntry
-):  # pylint: disable=unused-argument
-    """Initialisation de l'intégration"""
-    _LOGGER.info(
-        "Initializing %s integration with plaforms: %s with config: %s",
+    hass: HomeAssistant,
+    config: ConfigType,
+) -> bool:
+    """Initialiser l'intégration."""
+
+    conf = config.get(DOMAIN)
+
+    if not conf:
+        return True
+
+    endpoint = conf[AWS_ENDPOINT_URL]
+    access_key = conf[AWS_ACCESS_KEY]
+    secret_key = conf[AWS_SECRET_ACCESS_KEY]
+    folder = conf[LOCAL_FOLDER]
+    bucket = conf[AWS_BUCKET]
+    region = conf[AWS_REGION]
+    delete_local = conf[DELETE_AFTER]
+
+    async def async_run_upload():
+
+        _LOGGER.info(
+            "Début de la vérification du dossier %s",
+            folder,
+        )
+
+        uploaded, failed = await async_upload_files(
+            hass=hass,
+            aws_endpoint_url=endpoint,
+            aws_access_key_id=access_key,
+            aws_secret_access_key=secret_key,
+            folder=folder,
+            bucket=bucket,
+            region=region,
+            delete_local=delete_local,
+        )
+
+        _LOGGER.info(
+            "Upload terminé : %s réussi(s), %s erreur(s)",
+            uploaded,
+            failed,
+        )
+
+    async def handle_upload_service(
+        call: ServiceCall,
+    ) -> None:
+        """Lancer manuellement l'upload."""
+
+        await async_run_upload()
+
+    # Action Home Assistant :
+    # s3_file_uploader.upload
+    hass.services.async_register(
         DOMAIN,
-        PLATFORMS,
-        config,
+        "upload",
+        handle_upload_service,
     )
 
-    # Mettre ici un eventuel code permettant l'initialisation de l'intégration
-    # Ca peut être une connexion sur le Cloud qui fournit les données par ex
-    # (pas nécessaire pour le tuto)
+    _LOGGER.info(
+        "S3 File Uploader initialisé.",
+    )
 
-    # L'argument config contient votre fichier configuration.yaml
-    my_config = config.get(DOMAIN)  # pylint: disable=unused-variable
-
-    # aws_endpoint_url=my_config.get(AWS_ENDPOINT_URL)
-    # aws_bucket=my_config.get(AWS_BUCKET)
-    # aws_access_key_id=my_config.get(AWS_ACCESS_KEY)
-    # aws_secret_access_key=my_config.get(AWS_SECRET_ACCESS_KEY)
-
-    _async_setup_shared_data(hass, my_config)
-
-    # Return boolean to indicate that initialization was successful.
     return True
-
-@callback
-def _async_setup_shared_data(hass: HomeAssistant, config: any) -> bool:
-    """Create shared data for platform config and rest coordinators."""
-    hass.data[DOMAIN] = config

@@ -17,16 +17,9 @@ file_transfer:
   aws_endpoint_url: https://s3.gra.io.cloud.ovh.net
   aws_access_key_id: my_access
   aws_secret_access_key: insecure
-
-sensor:
-  - platform: file_transfer
-    entity_id: file_transfer_entity
-    device_id: foo
-    name: File transfer Entity
-    #aws_endpoint_url: https://s3.gra.io.cloud.ovh.net
-    aws_bucket: test
-    #aws_access_key_id: my_access
-    #aws_secret_access_key: insecure
+  aws_bucket: test
+  local_folder: /workspaces/python/test
+  delete_after: true
 ```
 
 In automations.yaml:

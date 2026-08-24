@@ -42,6 +42,14 @@ send_and_clean:
       default: ""
       selector:
         text:
+    aws_region:
+      name: AWS region
+      required: false
+      advanced: false
+      example: eu-west-3
+      default: "eu-west-3"
+      selector:
+        text:
     local_folder:
       name: Folder to track
       description: Folder that will be scanned
