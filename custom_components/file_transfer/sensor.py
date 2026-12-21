@@ -8,6 +8,7 @@ from pathlib import Path
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
+from boto3.exceptions import S3UploadFailedError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,6 +56,10 @@ def _upload_files(
         aws_secret_access_key=aws_secret_access_key
     )
 
+    if not Path(folder).is_absolute():
+        _LOGGER.error("Chemin absolu requis : %r", folder)
+        return 0, 0
+
     # Parcourt récursivement tous les fichiers
     for file_path in source_folder.rglob("*"):
 
@@ -94,6 +99,7 @@ def _upload_files(
         except (
             BotoCoreError,
             ClientError,
+            S3UploadFailedError,
             OSError,
         ) as err:
 

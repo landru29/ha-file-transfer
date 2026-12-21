@@ -12,6 +12,6 @@
     "quality_scale": "silver",
     "version": "4.0.0",
     "requirements": [
-        "boto3==1.42.97"
+        "boto3"
     ]
 }

@@ -1,5 +1,5 @@
-send_and_clean:
-  name: Send and clean
+upload:
+  name: Upload
   description: Send File to S3 and remove from local directory
   target:
     entity:

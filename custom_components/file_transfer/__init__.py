@@ -8,7 +8,6 @@ import voluptuous as vol
 
 from homeassistant.const import CONF_REGION
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
@@ -34,8 +33,8 @@ CONFIG_SCHEMA = vol.Schema(
                 vol.Required(AWS_ENDPOINT_URL): str,
                 vol.Required(AWS_ACCESS_KEY): str,
                 vol.Required(AWS_SECRET_ACCESS_KEY): str,
-                vol.Required(LOCAL_FOLDER, default=""): str,
-                vol.Required(AWS_BUCKET, default=""): str,
+                vol.Required(LOCAL_FOLDER): vol.All(str, vol.Length(min=1)),
+                vol.Required(AWS_BUCKET): vol.All(str, vol.Length(min=1)),
                 vol.Optional(AWS_REGION, default="eu-west-3"): str,
                 vol.Optional(DELETE_AFTER, default=True): bool,
             }
